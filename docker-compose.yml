@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:15.0-alpine
+    container_name: payment_service_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-base:/var/lib/postgresql/data/
+    env_file:
+      - .env
+    command: postgres -c 'max_connections=1000'
+    restart: always
+
+  backend:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    container_name: payment_service
+    env_file:
+      - .env
+    ports:
+      - "8001:8001"
+    environment:
+      POSTGRES_HOST: db
+      #REDIS_HOST: redis
+    volumes:
+      - ./logs:/src/logs
+      - backend_files:/app/src/files
+      - backend_files:/app/files
+    depends_on:
+      db:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+        reservations:
+          cpus: "1.0"
+
+    restart: always
+
+volumes:
+  postgres-base:
+  backend_files:
